@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Block Log</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg-deep:#0E2438;
+      --bg-panel:#123152;
+      --bg-panel-2:#153a63;
+      --grid-line:rgba(234,242,250,0.07);
+      --grid-line-strong:rgba(234,242,250,0.14);
+      --text-primary:#EAF2FA;
+      --text-muted:#8FB0CC;
+      --text-faint:#5D80A0;
+      --amber:#E8A33D;
+      --amber-dim:rgba(232,163,61,0.16);
+      --amber-glow:rgba(232,163,61,0.35);
+      --danger:#D96C6C;
+      --success:#6DD96C;
+      --shadow: 0 10px 30px rgba(0,0,0,0.18);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0}
+    body{
+      background:var(--bg-deep);
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size:28px 28px;
+      color:var(--text-primary);
+      font-family:'IBM Plex Sans',sans-serif;
+      min-height:100vh;
+      padding:28px 18px 60px;
+    }
+    .wrap{max-width:760px;margin:0 auto}
+    .login-overlay{
+      position:fixed;inset:0;background:rgba(14,36,56,0.95);
+      display:flex;align-items:center;justify-content:center;z-index:2000;
+      backdrop-filter:blur(4px);
+    }
+    .login-box{
+      background:var(--bg-panel);border:1px solid var(--grid-line-strong);
+      border-radius:10px;padding:32px;max-width:420px;width:92%;
+      box-shadow:var(--shadow);
+    }
+    .login-box h2{
+      font-family:'Space Mono',monospace;font-size:18px;margin:0 0 8px;
+      text-transform:uppercase;letter-spacing:1.5px;color:var(--amber)
+    }
+    .login-box p{font-size:13px;color:var(--text-muted);margin:0 0 24px;line-height:1.5}
+    .login-box input{
+      width:100%;background:var(--bg-deep);border:1px solid var(--grid-line-strong);
+      color:var(--text-primary);padding:12px 14px;border-radius:6px;
+      font-family:'Space Mono',monospace;font-size:14px;margin-bottom:16px;
+      transition:border-color .2s;
+    }
+    .login-box input:focus{outline:none;border-color:var(--amber)}
+    .login-box button{
+      width:100%;background:var(--amber);border:none;color:var(--bg-deep);
+      padding:12px;border-radius:6px;font-family:'Space Mono',monospace;
+      font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;
+      cursor:pointer;transition:opacity .2s;
+    }
+    .login-box button:hover{opacity:.92}
+    .login-box button:disabled{opacity:.5;cursor:not-allowed}
+    .login-error{
+      background:rgba(217,108,108,0.15);border:1px solid var(--danger);
+      color:var(--danger);padding:10px 12px;border-radius:6px;font-size:12px;
+      margin-bottom:16px;display:none;
+    }
+    .login-hint{
+      font-family:'Space Mono',monospace;font-size:10px;color:var(--text-faint);
+      margin-top:12px;text-align:center;
+    }
+    .sync-status{
+      position:fixed;top:12px;right:12px;font-family:'Space Mono',monospace;
+      font-size:10px;padding:6px 10px;border-radius:6px;background:var(--bg-panel);
+      border:1px solid var(--grid-line-strong);color:var(--text-muted);display:none;
+      align-items:center;gap:8px;z-index:1000;box-shadow:var(--shadow)
+    }
+    .sync-status.synced{border-color:var(--success);color:var(--success)}
+    .sync-status.syncing{border-color:var(--amber);color:var(--amber)}
+    .sync-status.offline{border-color:var(--danger);color:var(--danger)}
+    .sync-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 2s ease-in-out infinite}
+    @keyframes pulse{0%,100%{opacity:1} 50%{opacity:.4}}
+    .logout-btn{
+      margin-left:8px;padding:2px 6px;background:transparent;border:1px solid currentColor;
+      border-radius:4px;font-size:9px;cursor:pointer;color:inherit;font-family:'Space Mono',monospace
+    }
+    .logout-btn:hover{background:rgba(255,255,255,0.08)}
+    .titlebar{
+      display:flex;justify-content:space-between;align-items:flex-end;
+      border-bottom:1px solid var(--grid-line-strong);padding-bottom:14px;margin-bottom:22px;
+      gap:16px;flex-wrap:wrap
+    }
+    .titlebar h1{
+      font-family:'Space Mono',monospace;font-size:20px;letter-spacing:1.5px;
+      text-transform:uppercase;margin:0;color:var(--text-primary)
+    }
+    .titlebar .sub{
+      font-size:12px;color:var(--text-faint);font-family:'Space Mono',monospace;letter-spacing:.5px
+    }
+    .rule-tag{
+      font-family:'Space Mono',monospace;font-size:10px;color:var(--amber);
+      border:1px solid var(--amber-glow);padding:4px 8px;border-radius:999px;
+      text-transform:uppercase;letter-spacing:1px;white-space:nowrap
+    }
+    .datenav{
+      display:flex;align-items:center;justify-content:space-between;background:var(--bg-panel);
+      border:1px solid var(--grid-line-strong);border-radius:10px;padding:10px 14px;
+      margin-bottom:18px;box-shadow:var(--shadow)
+    }
+    .datenav button{
+      background:transparent;border:1px solid var(--text-faint);color:var(--text-primary);
+      width:30px;height:30px;border-radius:6px;cursor:pointer;font-family:'Space Mono',monospace;
+      font-size:14px;transition:border-color .15s,color .15s
+    }
+    .datenav button:hover{border-color:var(--amber);color:var(--amber)}
+    .datenav .datelabel{text-align:center;flex:1}
+    .datenav .day{font-family:'Space Mono',monospace;font-size:15px;letter-spacing:.5px}
+    .datenav .fulldate{font-size:11px;color:var(--text-muted);margin-top:2px}
+    .today-btn{
+      font-family:'Space Mono',monospace;font-size:10px;background:transparent;
+      border:1px solid var(--text-faint);color:var(--text-muted);padding:4px 8px;
+      border-radius:6px;cursor:pointer;margin-left:8px;text-transform:uppercase;letter-spacing:1px
+    }
+    .today-btn:hover{border-color:var(--amber);color:var(--amber)}
+    .progress-row{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+    .progress-track{
+      flex:1;height:8px;background:var(--bg-panel);border:1px solid var(--grid-line-strong);
+      border-radius:999px;overflow:hidden
+    }
+    .progress-fill{height:100%;background:var(--amber);box-shadow:0 0 8px var(--amber-glow);transition:width .3s ease}
+    .progress-count{font-family:'Space Mono',monospace;font-size:13px;color:var(--amber);white-space:nowrap}
+    .blocklist{display:flex;flex-direction:column;gap:8px;margin-bottom:28px}
+    .block{
+      display:flex;align-items:center;gap:12px;background:var(--bg-panel);border:1px solid var(--grid-line-strong);
+      border-radius:10px;padding:11px 12px;cursor:pointer;user-select:none;transition:background .15s,border-color .15s,transform .15s;
+      box-shadow:var(--shadow)
+    }
+    .block:hover{border-color:var(--text-faint);transform:translateY(-1px)}
+    .block.done{background:var(--amber-dim);border-color:var(--amber-glow)}
+    .stamp{
+      width:22px;height:22px;flex:0 0 22px;border:2px solid var(--text-faint);border-radius:5px;
+      position:relative;transition:border-color .15s,background .15s
+    }
+    .block.done .stamp{border-color:var(--amber);background:var(--amber)}
+    .stamp svg{
+      position:absolute;inset:0;margin:auto;width:14px;height:14px;opacity:0;transform:scale(.5) rotate(-15deg);transition:opacity .15s,transform .15s
+    }
+    .block.done .stamp svg{opacity:1;transform:scale(1) rotate(-8deg)}
+    .stamp svg path{stroke:var(--bg-deep);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .block-time{font-family:'Space Mono',monospace;font-size:11px;color:var(--text-faint);flex:0 0 78px}
+    .block.done .block-time{color:var(--amber)}
+    .block-label{flex:1;font-size:14px;line-height:1.35}
+    .block.done .block-label{color:var(--text-primary)}
+    .block-tag{
+      font-family:'Space Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.5px;
+      padding:2px 6px;border-radius:999px;border:1px solid var(--text-faint);color:var(--text-muted);flex:0 0 auto
+    }
+    .empty-note{
+      font-family:'Space Mono',monospace;font-size:11px;color:var(--text-faint);
+      text-align:center;padding:10px 0 24px
+    }
+    .section-label{
+      font-family:'Space Mono',monospace;font-size:11px;color:var(--text-muted);
+      text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;
+      border-top:1px solid var(--grid-line-strong);padding-top:20px
+    }
+    .heatmap-wrap{
+      background:var(--bg-panel);border:1px solid var(--grid-line-strong);border-radius:10px;
+      padding:14px;overflow-x:auto;box-shadow:var(--shadow)
+    }
+    .heatmap{
+      display:grid;grid-template-columns:26px repeat(10,16px);grid-auto-rows:16px;gap:4px;align-items:center
+    }
+    .hm-daylabel{
+      font-family:'Space Mono',monospace;font-size:9px;color:var(--text-faint);text-align:right;padding-right:4px
+    }
+    .hm-cell{width:16px;height:16px;border-radius:2px;background:var(--bg-deep);border:1px solid var(--grid-line)}
+    .hm-cell[data-lvl="1"]{background:rgba(232,163,61,0.25);border-color:rgba(232,163,61,0.3)}
+    .hm-cell[data-lvl="2"]{background:rgba(232,163,61,0.5);border-color:rgba(232,163,61,0.5)}
+    .hm-cell[data-lvl="3"]{background:rgba(232,163,61,0.75);border-color:var(--amber)}
+    .hm-cell[data-lvl="4"]{background:var(--amber);border-color:var(--amber);box-shadow:0 0 5px var(--amber-glow)}
+    .hm-cell.today-cell{outline:1px solid var(--text-primary);outline-offset:1px}
+    .hm-cell.future{opacity:.25}
+    .streak-row{
+      display:flex;gap:18px;margin-top:14px;padding-top:12px;border-top:1px solid var(--grid-line);
+      font-family:'Space Mono',monospace;font-size:11px;color:var(--text-muted);flex-wrap:wrap
+    }
+    .streak-row b{color:var(--amber)}
+    .footer-note{
+      text-align:center;font-family:'Space Mono',monospace;font-size:10px;color:var(--text-faint);
+      margin-top:22px;letter-spacing:.5px
+    }
+    @media (max-width:520px){
+      body{padding:18px 12px 50px}
+      .heatmap{grid-template-columns:22px repeat(10,14px)}
+      .hm-cell{width:14px;height:14px}
+      .block-time{flex-basis:66px}
+      .sync-status{top:auto;bottom:12px;font-size:9px;padding:4px 8px;max-width:calc(100vw - 24px)}
+    }
+  </style>
+</head>
+<body>
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-box">
+      <h2>Enter Study Code</h2>
+      <p>Use the same code on all your devices to sync data. Keep it private.</p>
+      <div class="login-error" id="loginError"></div>
+      <input type="text" id="studyCode" placeholder="Enter your study code" autocomplete="off" />
+      <button id="loginBtn">Continue</button>
+      <div class="login-hint">First time? Create any code, e.g. STUDY2024</div>
+    </div>
+  </div>
+
+  <div class="sync-status" id="syncStatus">
+    <div class="sync-dot"></div>
+    <span id="syncText">Connecting...</span>
+    <button class="logout-btn" id="logoutBtn">Change Code</button>
+  </div>
+
+  <div class="wrap" id="mainContent" style="opacity:0;pointer-events:none;">
+    <div class="titlebar">
+      <div>
+        <h1>Study Block Log</h1>
+        <div class="sub">DSA · OOP · CORE CS · CC / CNS / DE-DL</div>
+      </div>
+      <div class="rule-tag">Rule 4 — track blocks, not hours</div>
+    </div>
+
+    <div class="datenav">
+      <button id="prevDay" aria-label="Previous day">&#8592;</button>
+      <div class="datelabel">
+        <div class="day" id="dayName">—</div>
+        <div class="fulldate" id="fullDate">—</div>
+      </div>
+      <div style="display:flex;align-items:center;">
+        <button id="nextDay" aria-label="Next day">&#8594;</button>
+        <button class="today-btn" id="todayBtn">Today</button>
+      </div>
+    </div>
+
+    <div class="progress-row">
+      <div class="progress-track">
+        <div class="progress-fill" id="progFill" style="width:0%"></div>
+      </div>
+      <div class="progress-count" id="progCount">0 / 0</div>
+    </div>
+
+    <div class="blocklist" id="blockList"></div>
+    <div class="empty-note" id="emptyNote" style="display:none;">No tracked blocks scheduled — rest / free day.</div>
+
+    <div class="section-label">Last 10 weeks — Mon → Sun</div>
+    <div class="heatmap-wrap">
+      <div class="heatmap" id="heatmap"></div>
+      <div class="streak-row">
+        <div>Current streak: <b id="streakVal">0</b> days</div>
+        <div>Best week: <b id="bestWeekVal">0%</b></div>
+        <div>Total blocks logged: <b id="totalLogged">0</b></div>
+      </div>
+    </div>
+
+    <div class="footer-note">If a week slips, shrink the block size. Do not blame willpower.</div>
+  </div>
+
+  <script>
+    // =========================
+    // 1) CONFIG
+    // =========================
+    // Replace these two values with your Supabase project values.
+    // Keep them public: ANON key only.
+    const SUPABASE_URL = "https://YOUR_PROJECT_ID.supabase.co";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const SUPABASE_TABLE = "study_logs";
+    const STORAGE_KEY = "study-tracker-code";
+    const API_HEADERS = {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_ANON_KEY,
+      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+      "Prefer": "resolution=merge-duplicates,return=representation"
+    };
+
+    // =========================
+    // 2) SCHEDULE
+    // =========================
+    const SCHEDULE = {
+      1: { name: "Monday", blocks: [
+        { id: "workout", time: "06:45", label: "Workout", tag: "BODY" },
+        { id: "quickrev", time: "08:15", label: "Quick revision / flashcards", tag: "REV" },
+        { id: "dsa-free", time: "10:30", label: "DSA practice (free hour)", tag: "DSA" },
+        { id: "deep-dsaoop", time: "19:20", label: "Deep work: DSA / OOP", tag: "DSA/OOP" },
+        { id: "sem-ccans", time: "21:20", label: "Semester study: CC / CNS", tag: "SEM" }
+      ]},
+      2: { name: "Tuesday", blocks: [
+        { id: "workout", time: "06:45", label: "Workout", tag: "BODY" },
+        { id: "quickrev", time: "08:15", label: "Quick revision / flashcards", tag: "REV" },
+        { id: "oop-free", time: "10:30", label: "OOP practice (free hour)", tag: "OOP" },
+        { id: "sem-dedl", time: "17:30", label: "Semester study: DE-DL / assignment", tag: "SEM" },
+        { id: "deep-dsa", time: "19:20", label: "Deep work: DSA", tag: "DSA" },
+        { id: "light-rev", time: "21:05", label: "Light revision", tag: "REV" }
+      ]},
+      3: { name: "Wednesday", blocks: [
+        { id: "workout", time: "06:45", label: "Workout", tag: "BODY" },
+        { id: "deep-dsa", time: "08:15", label: "Deep work: DSA", tag: "DSA" },
+        { id: "sem-all", time: "14:30", label: "Semester study: CC / CNS / DE-DL", tag: "SEM" },
+        { id: "deep-oop", time: "16:15", label: "Deep work: OOP", tag: "OOP" },
+        { id: "core-cs", time: "18:10", label: "Core CS (OS/DBMS/CN)", tag: "CORE" }
+      ]},
+      4: { name: "Thursday", blocks: [
+        { id: "workout", time: "07:00", label: "Workout", tag: "BODY" },
+        { id: "deep-dsa", time: "08:30", label: "Deep work: DSA — timed practice", tag: "DSA" },
+        { id: "deep-oop", time: "10:15", label: "Deep work: OOP", tag: "OOP" },
+        { id: "core-cs", time: "12:00", label: "Core CS (OS/DBMS/CN)", tag: "CORE" },
+        { id: "sem-all", time: "14:45", label: "Semester study: CC / CNS / DE-DL", tag: "SEM" },
+        { id: "placement", time: "16:15", label: "Placement extras — mock/aptitude/resume", tag: "PLACE" },
+        { id: "light-rev", time: "18:30", label: "Light revision", tag: "REV" }
+      ]},
+      5: { name: "Friday", blocks: [
+        { id: "workout", time: "06:45", label: "Workout", tag: "BODY" },
+        { id: "deep-dsa", time: "08:15", label: "Deep work: DSA", tag: "DSA" },
+        { id: "deep-oop", time: "10:00", label: "Deep work: OOP", tag: "OOP" },
+        { id: "core-cs", time: "11:30", label: "Core CS — placement prep", tag: "CORE" },
+        { id: "sem-place", time: "17:25", label: "Semester study / placement extras", tag: "SEM" }
+      ]},
+      6: { name: "Saturday", blocks: [
+        { id: "workout", time: "07:30", label: "Workout", tag: "BODY" },
+        { id: "deep-dsa", time: "09:00", label: "Deep work: DSA — timed practice", tag: "DSA" },
+        { id: "deep-oop", time: "10:45", label: "Deep work: OOP", tag: "OOP" },
+        { id: "core-cs", time: "14:00", label: "Core CS (OS/DBMS/CN rotation)", tag: "CORE" },
+        { id: "sem-all", time: "15:45", label: "Semester study: CC / CNS / DE-DL", tag: "SEM" },
+        { id: "placement", time: "18:00", label: "Placement extras — mock/aptitude/resume", tag: "PLACE" }
+      ]},
+      0: { name: "Sunday", blocks: [
+        { id: "workout", time: "08:30", label: "Light workout / walk / stretch", tag: "BODY" },
+        { id: "deep-dsa", time: "09:45", label: "Deep work: DSA — revise weak topics", tag: "DSA" },
+        { id: "review", time: "11:15", label: "Weekly review + pending assignments", tag: "REV" },
+        { id: "core-optional", time: "15:00", label: "Optional Core CS reading", tag: "CORE" },
+        { id: "light-rev", time: "18:00", label: "Light revision — flashcards", tag: "REV" }
+      ]}
+    };
+
+    // =========================
+    // 3) STATE
+    // =========================
+    let store = { days: {} };
+    let currentDate = new Date();
+    let userId = null;
+    let isInitialized = false;
+    let syncInterval = null;
+
+    // =========================
+    // 4) HELPERS
+    // =========================
+    async function hashCode(code) {
+      const normalized = code.trim().toUpperCase();
+      const encoder = new TextEncoder();
+      const data = encoder.encode(normalized);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function setSyncStatus(status, text) {
+      const el = document.getElementById("syncStatus");
+      const textEl = document.getElementById("syncText");
+      el.className = "sync-status " + status;
+      el.style.display = "flex";
+      textEl.textContent = text;
+    }
+
+    function showLogin() {
+      document.getElementById("loginOverlay").style.display = "flex";
+      document.getElementById("mainContent").style.opacity = "0";
+      document.getElementById("mainContent").style.pointerEvents = "none";
+      document.getElementById("studyCode").focus();
+    }
+
+    function hideLogin() {
+      document.getElementById("loginOverlay").style.display = "none";
+      document.getElementById("mainContent").style.opacity = "1";
+      document.getElementById("mainContent").style.pointerEvents = "auto";
+    }
+
+    function showLoginError(msg) {
+      const el = document.getElementById("loginError");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 5000);
+    }
+
+    function fmtDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function fullDateLabel(d) {
+      return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    }
+
+    function isToday(d) {
+      const t = new Date();
+      return fmtDate(d) === fmtDate(t);
+    }
+
+    function isFuture(d) {
+      const t = new Date();
+      t.setHours(0, 0, 0, 0);
+      const dd = new Date(d);
+      dd.setHours(0, 0, 0, 0);
+      return dd > t;
+    }
+
+    function getCompleted(dateKey) {
+      return store.days[dateKey] || [];
+    }
+
+    function apiUrl(path) {
+      return `${SUPABASE_URL}${path}`;
+    }
+
+    async function supabaseGet(path) {
+      const res = await fetch(apiUrl(path), {
+        method: "GET",
+        headers: API_HEADERS
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+      if (!res.ok) {
+        throw new Error(data?.message || text || `GET ${path} failed`);
+      }
+      return data;
+    }
+
+    async function supabasePost(path, body, method = "POST") {
+      const res = await fetch(apiUrl(path), {
+        method,
+        headers: API_HEADERS,
+        body: JSON.stringify(body)
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+      if (!res.ok) {
+        throw new Error(data?.message || text || `${method} ${path} failed`);
+      }
+      return data;
+    }
+
+    // =========================
+    // 5) SYNC
+    // =========================
+    async function syncToServer() {
+      if (!userId) return false;
+      try {
+        await supabasePost(
+          `/rest/v1/${SUPABASE_TABLE}?on_conflict=study_code_hash`,
+          {
+            study_code_hash: userId,
+            payload: store,
+            updated_at: new Date().toISOString()
+          },
+          "POST"
+        );
+        return true;
+      } catch (e) {
+        console.error("Sync error:", e);
+        return false;
+      }
+    }
+
+    async function loadFromServer() {
+      if (!userId) return false;
+      try {
+        const data = await supabaseGet(
+          `/rest/v1/${SUPABASE_TABLE}?study_code_hash=eq.${encodeURIComponent(userId)}&select=payload,updated_at&limit=1`
+        );
+        if (Array.isArray(data) && data.length > 0 && data[0].payload) {
+          const serverStore = data[0].payload;
+          if (serverStore && typeof serverStore === "object" && serverStore.days) {
+            store = serverStore;
+          }
+        }
+        return true;
+      } catch (e) {
+        console.error("Load error:", e);
+        return false;
+      }
+    }
+
+    async function toggleBlock(dateKey, blockId) {
+      if (!isInitialized) return;
+
+      const list = store.days[dateKey] ? store.days[dateKey].slice() : [];
+      const idx = list.indexOf(blockId);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(blockId);
+
+      store.days[dateKey] = list;
+
+      setSyncStatus("syncing", "Syncing...");
+      const success = await syncToServer();
+      if (success) {
+        setSyncStatus("synced", "Synced ✓");
+      } else {
+        setSyncStatus("offline", "Sync failed");
+      }
+    }
+
+    // =========================
+    // 6) RENDERING
+    // =========================
+    function renderDay() {
+      const dow = currentDate.getDay();
+      const tpl = SCHEDULE[dow];
+      const dateKey = fmtDate(currentDate);
+      const completed = getCompleted(dateKey);
+
+      document.getElementById("dayName").textContent = tpl.name;
+      document.getElementById("fullDate").textContent = fullDateLabel(currentDate);
+
+      const listEl = document.getElementById("blockList");
+      const emptyEl = document.getElementById("emptyNote");
+      listEl.innerHTML = "";
+
+      if (tpl.blocks.length === 0) {
+        emptyEl.style.display = "block";
+      } else {
+        emptyEl.style.display = "none";
+        tpl.blocks.forEach(b => {
+          const done = completed.includes(b.id);
+          const row = document.createElement("div");
+          row.className = "block" + (done ? " done" : "");
+          row.innerHTML = `
+            <div class="stamp"><svg viewBox="0 0 14 14"><path d="M2 7 L6 11 L12 3"/></svg></div>
+            <div class="block-time">${b.time}</div>
+            <div class="block-label">${b.label}</div>
+            <div class="block-tag">${b.tag}</div>
+          `;
+          row.addEventListener("click", async () => {
+            await toggleBlock(dateKey, b.id);
+            renderDay();
+            renderHeatmap();
+          });
+          listEl.appendChild(row);
+        });
+      }
+
+      const total = tpl.blocks.length;
+      const done = completed.filter(id => tpl.blocks.some(b => b.id === id)).length;
+      document.getElementById("progFill").style.width = total ? (done / total * 100) + "%" : "0%";
+      document.getElementById("progCount").textContent = `${done} / ${total}`;
+    }
+
+    function ratioForDate(d) {
+      const dow = d.getDay();
+      const tpl = SCHEDULE[dow];
+      const total = tpl.blocks.length;
+      if (total === 0) return null;
+      const dateKey = fmtDate(d);
+      const completed = getCompleted(dateKey).filter(id => tpl.blocks.some(b => b.id === id));
+      return completed.length / total;
+    }
+
+    function levelForRatio(r) {
+      if (r === null) return -1;
+      if (r <= 0) return 0;
+      if (r < 0.4) return 1;
+      if (r < 0.7) return 2;
+      if (r < 1) return 3;
+      return 4;
+    }
+
+    function renderHeatmap() {
+      const hm = document.getElementById("heatmap");
+      hm.innerHTML = "";
+
+      const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const thisMonday = new Date(today);
+      const wd = (today.getDay() + 6) % 7;
+      thisMonday.setDate(today.getDate() - wd);
+
+      const weekStarts = [];
+      for (let w = 9; w >= 0; w--) {
+        const ws = new Date(thisMonday);
+        ws.setDate(thisMonday.getDate() - w * 7);
+        weekStarts.push(ws);
+      }
+
+      for (let r = 0; r < 7; r++) {
+        const label = document.createElement("div");
+        label.className = "hm-daylabel";
+        label.textContent = dayLabels[r];
+        label.style.gridColumn = 1;
+        label.style.gridRow = r + 1;
+        hm.appendChild(label);
+
+        weekStarts.forEach((ws, colIdx) => {
+          const d = new Date(ws);
+          d.setDate(ws.getDate() + r);
+          const cell = document.createElement("div");
+          cell.style.gridColumn = colIdx + 2;
+          cell.style.gridRow = r + 1;
+
+          if (isFuture(d)) {
+            cell.className = "hm-cell future";
+          } else {
+            const ratio = ratioForDate(d);
+            const lvl = levelForRatio(ratio);
+            cell.className = "hm-cell";
+            if (lvl >= 0) cell.setAttribute("data-lvl", lvl);
+            cell.title = fullDateLabel(d) + (ratio === null ? " — no blocks" : ` — ${Math.round(ratio * 100)}%`);
+          }
+
+          if (isToday(d)) cell.classList.add("today-cell");
+          hm.appendChild(cell);
+        });
+      }
+
+      // Streak
+      let streak = 0;
+      let cursor = new Date(today);
+      while (true) {
+        const dow = cursor.getDay();
+        const tpl = SCHEDULE[dow];
+        if (tpl.blocks.length === 0) {
+          cursor.setDate(cursor.getDate() - 1);
+          continue;
+        }
+        const ratio = ratioForDate(cursor);
+        if (ratio !== null && ratio > 0) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      document.getElementById("streakVal").textContent = streak;
+
+      // Best week
+      let bestWeek = 0;
+      weekStarts.forEach(ws => {
+        let doneSum = 0, totalSum = 0;
+        for (let r = 0; r < 7; r++) {
+          const d = new Date(ws);
+          d.setDate(ws.getDate() + r);
+          if (isFuture(d)) continue;
+          const dow = d.getDay();
+          const tpl = SCHEDULE[dow];
+          totalSum += tpl.blocks.length;
+          doneSum += getCompleted(fmtDate(d)).filter(id => tpl.blocks.some(b => b.id === id)).length;
+        }
+        if (totalSum > 0) {
+          const pct = Math.round(doneSum / totalSum * 100);
+          if (pct > bestWeek) bestWeek = pct;
+        }
+      });
+      document.getElementById("bestWeekVal").textContent = bestWeek + "%";
+
+      let totalLogged = 0;
+      Object.keys(store.days).forEach(k => { totalLogged += store.days[k].length; });
+      document.getElementById("totalLogged").textContent = totalLogged;
+    }
+
+    // =========================
+    // 7) AUTH / LOGIN
+    // =========================
+    async function handleLogin(code) {
+      if (!code || code.trim().length < 3) {
+        showLoginError("Code must be at least 3 characters");
+        return;
+      }
+
+      if (!SUPABASE_URL.includes("YOUR_PROJECT_ID") || !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_KEY")) {
+        // ok
+      } else {
+        showLoginError("Set SUPABASE_URL and SUPABASE_ANON_KEY in the file first.");
+        return;
+      }
+
+      try {
+        document.getElementById("loginBtn").disabled = true;
+        setSyncStatus("syncing", "Connecting...");
+
+        userId = await hashCode(code);
+        localStorage.setItem(STORAGE_KEY, code);
+
+        const success = await loadFromServer();
+
+        isInitialized = true;
+        hideLogin();
+        renderDay();
+        renderHeatmap();
+
+        if (success) {
+          setSyncStatus("synced", "Synced ✓");
+        } else {
+          setSyncStatus("offline", "Offline mode");
+        }
+
+        if (syncInterval) clearInterval(syncInterval);
+        syncInterval = setInterval(async () => {
+          const loaded = await loadFromServer();
+          if (loaded) {
+            renderDay();
+            renderHeatmap();
+          }
+        }, 20000);
+
+        document.getElementById("loginBtn").disabled = false;
+      } catch (e) {
+        console.error("Login failed:", e);
+        showLoginError("Something went wrong. Try again.");
+        document.getElementById("loginBtn").disabled = false;
+      }
+    }
+
+    // =========================
+    // 8) EVENTS
+    // =========================
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const code = document.getElementById("studyCode").value;
+      handleLogin(code);
+    });
+
+    document.getElementById("studyCode").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        const code = document.getElementById("studyCode").value;
+        handleLogin(code);
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      if (syncInterval) clearInterval(syncInterval);
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    document.getElementById("prevDay").addEventListener("click", () => {
+      currentDate.setDate(currentDate.getDate() - 1);
+      renderDay();
+    });
+
+    document.getElementById("nextDay").addEventListener("click", () => {
+      currentDate.setDate(currentDate.getDate() + 1);
+      renderDay();
+    });
+
+    document.getElementById("todayBtn").addEventListener("click", () => {
+      currentDate = new Date();
+      renderDay();
+    });
+
+    // =========================
+    // 9) INIT
+    // =========================
+    (function init() {
+      const savedCode = localStorage.getItem(STORAGE_KEY);
+      if (savedCode) {
+        document.getElementById("studyCode").value = savedCode;
+        handleLogin(savedCode);
+      } else {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>
